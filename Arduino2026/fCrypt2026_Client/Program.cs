@@ -25,6 +25,8 @@ namespace fCrypt2026_Client
         const string Adafruit_ArduinoMetro_VendorId = "VID_0403";
         const string Arduino_VendorId = "VID_2341";
 
+        public static bool RequireSerialPortSpecialConfiguration(string vendorId) => vendorId == RP20240_VendorId || vendorId == ESP32C3_VendorId;
+
         static Dictionary<string, string> VendorNames = new Dictionary<string, string>()
         {
             [RP20240_VendorId] = "Raspberry Pi (RP2040)",
@@ -65,7 +67,7 @@ namespace fCrypt2026_Client
 
             try
             {
-                var response = SendCommand(device.Port, Command);
+                var response = SendCommand(device.Port, Command, RequireSerialPortSpecialConfiguration(device.VendorId));
                 response = response.FromBase64X();
                 Console.WriteLine("Sent     : {0}", Command);
                 Console.WriteLine("Response : {0}", response);
@@ -91,16 +93,19 @@ namespace fCrypt2026_Client
         /// <summary>
         /// Opens the port, sends the command terminated by a newline and returns the first line received.
         /// </summary>
-        static string SendCommand(string portName, string command)
+        static string SendCommand(string portName, string command, bool isRP2040)
         {
             using (var port = new SerialPort(portName, BaudRate, Parity.None, 8, StopBits.One))
             {
                 port.NewLine      = "\n";
-                port.ReadTimeout  = ReadTimeoutMs;
-                port.WriteTimeout = ReadTimeoutMs;
-                // The RP2040 USB CDC serial only transmits once the host asserts DTR.
-                port.DtrEnable = true;
-                port.RtsEnable = true;
+                if (isRP2040)
+                {
+                    port.ReadTimeout = ReadTimeoutMs;
+                    port.WriteTimeout = ReadTimeoutMs;
+                    // The RP2040 USB CDC serial only transmits once the host asserts DTR.
+                    port.DtrEnable = true;
+                    port.RtsEnable = true;
+                }
 
                 port.Open();
                 Thread.Sleep(200); // let the board notice the connection
