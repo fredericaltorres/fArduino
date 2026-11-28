@@ -3,7 +3,8 @@
 
   - Blinks LED_BUILTIN (toggles every 100 ms)
   - Listens on the serial port (9600 baud). When the command
-    "fCrypt2026_get" is received, replies with "aaaaaaaaaaa".
+    "fCrypt2026_get" is received, replies with the encoded payload.
+    Any other command except "test" gets the reply "yes".
 
   Commands may be terminated by '\n' and/or '\r'. If no line ending is
   sent, the command is processed once no new character has arrived for
@@ -16,6 +17,8 @@ const size_t        MAX_COMMAND_LENGTH     = 64;
 
 const char* COMMAND_GET  = "fCrypt2026_get";
 const char* RESPONSE_GET = "";
+const char* COMMAND_TEST = "test";
+const char* RESPONSE_YES = "yes";
 const char* RESPONSE_UNKNOWN = "Unknown command";
 
 unsigned long lastBlinkMs    = 0;
@@ -41,6 +44,11 @@ void processCommand(String command)
   if (command == COMMAND_GET)
   {
     Serial.println(RESPONSE_GET);
+    Serial.flush();
+  }
+  else if (command == COMMAND_TEST)
+  {
+    Serial.println(RESPONSE_YES);
   }
   else
   {

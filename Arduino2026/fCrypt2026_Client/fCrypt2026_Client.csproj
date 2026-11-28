@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="DynamicSugarStandard" Version="1.0.94" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="System.Management" />
   </ItemGroup>
 
