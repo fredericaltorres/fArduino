@@ -71,6 +71,8 @@ namespace fCrypt2026_Client
                 response = response.FromBase64X();
                 Console.WriteLine("Sent     : {0}", Command);
                 Console.WriteLine("Response : {0}", response);
+                Console.ReadLine();
+
                 return 0;
             }
             catch (TimeoutException)
