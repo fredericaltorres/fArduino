@@ -25,17 +25,18 @@
 #define D10 10
 #endif
 
-#define LED_RUNNING D0
-#define LED_PASSED D2
+#define LED_PASSED D0
+#define LED_RUNNING D2
 #define LED_FAILED D1
 #define INPUT_BUTTON_GPIO D3
 
-const unsigned long BLINK_INTERVAL_MS      = 500;
+const unsigned long BLINK_INTERVAL_MS      = 400;
 const unsigned long SERIAL_IDLE_TIMEOUT_MS = 50;
 const size_t        MAX_COMMAND_LENGTH     = 64;
+const unsigned long BUTTON_DEBOUNCE_MS     = 30;
 
 const char* COMMAND_GET  = "fCrypt2026_get";
-const char* RESPONSE_GET = "aaa";
+const char* RESPONSE_GET = "`";
 const char* COMMAND_TEST = "test";
 const char* RESPONSE_YES = "yes";
 const char* RESPONSE_UNKNOWN = "Unknown command";
@@ -45,6 +46,15 @@ bool          ledState       = false;
 
 String        commandBuffer  = "";
 unsigned long lastSerialRxMs = 0;
+
+// Button wired between INPUT_BUTTON_GPIO and GND, using the internal pull-up:
+// HIGH = released, LOW = pressed.
+int           buttonStableState    = HIGH;
+int           buttonLastReading    = HIGH;
+unsigned long buttonLastChangeMs   = 0;
+
+// Set to true when the physical button is pressed
+bool          _AuthorizePasswordMode = false;
 
 void setup()
 {
@@ -57,6 +67,11 @@ void setup()
 
   pinMode(LED_FAILED, OUTPUT);
 
+  pinMode(INPUT_BUTTON_GPIO, INPUT_PULLUP);
+  buttonStableState  = digitalRead(INPUT_BUTTON_GPIO);
+  buttonLastReading  = buttonStableState;
+  buttonLastChangeMs = millis();
+
   commandBuffer.reserve(MAX_COMMAND_LENGTH);
 }
 
@@ -66,7 +81,7 @@ void processCommand(String command)
   if (command.length() == 0)
     return;
 
-  if (command == COMMAND_GET)
+  if (command == COMMAND_GET && _AuthorizePasswordMode)
   {
     Serial.println(RESPONSE_GET);
     Serial.flush();
@@ -89,8 +104,39 @@ void updateBlink()
     lastBlinkMs = now;
     ledState = !ledState;
     digitalWrite(LED_RUNNING, ledState ? HIGH : LOW);
-    digitalWrite(LED_PASSED, ledState ? HIGH : LOW);
-    digitalWrite(LED_FAILED, ledState ? HIGH : LOW);
+    // if(_AuthorizePasswordMode) {
+    //   digitalWrite(LED_PASSED, ledState ? HIGH : LOW);
+    // }
+    //digitalWrite(LED_FAILED, ledState ? HIGH : LOW);
+  }
+}
+
+// Called once each time the button goes from released to pressed down
+void onButtonPressed()
+{
+  _AuthorizePasswordMode = !_AuthorizePasswordMode;
+  Serial.println("Button pressed");  
+  digitalWrite(LED_PASSED, _AuthorizePasswordMode ? HIGH : LOW);
+}
+
+void updateButton()
+{
+  int reading = digitalRead(INPUT_BUTTON_GPIO);
+  unsigned long now = millis();
+
+  // Any change in the raw reading restarts the debounce timer
+  if (reading != buttonLastReading)
+  {
+    buttonLastReading  = reading;
+    buttonLastChangeMs = now;
+  }
+
+  // Accept the new state only once it has been stable long enough
+  if ((now - buttonLastChangeMs >= BUTTON_DEBOUNCE_MS) && (reading != buttonStableState))
+  {
+    buttonStableState = reading;
+    if (buttonStableState == LOW)
+      onButtonPressed();
   }
 }
 
@@ -124,5 +170,6 @@ void updateSerial()
 void loop()
 {
   updateBlink();
+  updateButton();
   updateSerial();
 }
