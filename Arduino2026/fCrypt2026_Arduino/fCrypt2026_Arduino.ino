@@ -11,19 +11,7 @@
   SERIAL_IDLE_TIMEOUT_MS milliseconds.
 */
 
-#ifndef D0
-#define D0 2
-#define D1 3
-#define D2 4
-#define D3 5
-#define D4 6
-#define D5 7
-#define D6 21
-#define D7 20
-#define D8 8
-#define D9 9
-#define D10 10
-#endif
+#include "xiao_pins.h"
 
 #define LED_PASSED D0
 #define LED_RUNNING D2
@@ -36,9 +24,8 @@ const size_t        MAX_COMMAND_LENGTH     = 64;
 const unsigned long BUTTON_DEBOUNCE_MS     = 30;
 
 const char* COMMAND_GET  = "fCrypt2026_get";
-const char* RESPONSE_GET = "`";
+const char* RESPONSE_GET = "";
 const char* COMMAND_TEST = "test";
-const char* RESPONSE_YES = "yes";
 const char* RESPONSE_UNKNOWN = "Unknown command";
 
 unsigned long lastBlinkMs    = 0;
@@ -88,7 +75,8 @@ void processCommand(String command)
   }
   else if (command == COMMAND_TEST)
   {
-    Serial.println(RESPONSE_YES);
+    Serial.print("fCrypto2026 board:");
+    Serial.println(XIAO_BOARD_NAME);
   }
   else
   {
@@ -115,7 +103,7 @@ void updateBlink()
 void onButtonPressed()
 {
   _AuthorizePasswordMode = !_AuthorizePasswordMode;
-  Serial.println("Button pressed");  
+  //Serial.println("Button pressed");  
   digitalWrite(LED_PASSED, _AuthorizePasswordMode ? HIGH : LOW);
 }
 
