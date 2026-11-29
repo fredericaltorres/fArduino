@@ -11,12 +11,31 @@
   SERIAL_IDLE_TIMEOUT_MS milliseconds.
 */
 
+#ifndef D0
+#define D0 2
+#define D1 3
+#define D2 4
+#define D3 5
+#define D4 6
+#define D5 7
+#define D6 21
+#define D7 20
+#define D8 8
+#define D9 9
+#define D10 10
+#endif
+
+#define LED_RUNNING D0
+#define LED_PASSED D2
+#define LED_FAILED D1
+#define INPUT_BUTTON_GPIO D3
+
 const unsigned long BLINK_INTERVAL_MS      = 500;
 const unsigned long SERIAL_IDLE_TIMEOUT_MS = 50;
 const size_t        MAX_COMMAND_LENGTH     = 64;
 
 const char* COMMAND_GET  = "fCrypt2026_get";
-const char* RESPONSE_GET = "";
+const char* RESPONSE_GET = "aaa";
 const char* COMMAND_TEST = "test";
 const char* RESPONSE_YES = "yes";
 const char* RESPONSE_UNKNOWN = "Unknown command";
@@ -30,8 +49,14 @@ unsigned long lastSerialRxMs = 0;
 void setup()
 {
   Serial.begin(9600);
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, LOW);
+  pinMode(LED_RUNNING, OUTPUT);
+  digitalWrite(LED_RUNNING, LOW);
+
+  pinMode(LED_PASSED, OUTPUT);
+  digitalWrite(LED_PASSED, LOW);
+
+  pinMode(LED_FAILED, OUTPUT);
+
   commandBuffer.reserve(MAX_COMMAND_LENGTH);
 }
 
@@ -63,7 +88,9 @@ void updateBlink()
   {
     lastBlinkMs = now;
     ledState = !ledState;
-    digitalWrite(LED_BUILTIN, ledState ? HIGH : LOW);
+    digitalWrite(LED_RUNNING, ledState ? HIGH : LOW);
+    digitalWrite(LED_PASSED, ledState ? HIGH : LOW);
+    digitalWrite(LED_FAILED, ledState ? HIGH : LOW);
   }
 }
 
